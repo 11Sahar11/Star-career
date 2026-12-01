@@ -35,3 +35,8 @@ Rights note: these are AI-generated with the team's image tool and edited by us.
 | public/__grok/** (icon-180.png, install/assets: logo-grok.svg, ob-phone.png, ob-ipad.png, glass-*.svg, plus.svg) | Grok app-builder files (Grok logo and install screens), first commit | Remove from the production build together with the "Created with Grok" banner (item 7); do not ship third-party logos |
 
 Once the replacements in section 4 are in, every shipped asset will be either OFL fonts or original STAR art.
+
+
+## 5. Sound — generated in code (no audio files)
+
+Whistle, goal, kick, miss, save, trophy, signing, and the distant crowd bed are synthesised with the Web Audio API in `src/game/audio.ts`. No third-party samples. Recorded also in `/ATTRIBUTION.md`.
