@@ -21,6 +21,8 @@ import {
   UserRound,
   Volume2,
   VolumeX,
+  Vibrate,
+  VibrateOff,
   Zap,
   Paintbrush,
 } from "lucide-react";
@@ -34,7 +36,12 @@ function NameCrest({ name, className = "mx-auto mb-1 block h-10 w-10" }: { name:
   const club = CLUBS.find((c) => c.name === name);
   return club ? <Crest clubId={club.id} name={club.name} className={className} /> : null;
 }
-import { playGoal, playWhistle, setAudioEnabled, unlockAudio } from "@/game/audio";
+import { playGoal, playMiss, playSave, playSign, playTrophy, playWhistle, setAudioEnabled, startCrowd, stopCrowd, unlockAudio } from "@/game/audio";
+import { buzz, buzzForOutcome, setVibrationEnabled } from "@/game/haptics";
+import { rememberStory } from "@/game/bonds";
+import { showDailyRaceCard } from "@/game/career-card";
+import { CareerFinale } from "@/components/game/CareerFinale";
+import { NewspaperClip, Voices } from "@/components/game/StoryBits";
 import { CLUBS, COUNTRIES, LEAGUES, NATIONS, POSITIONS, clubCode, entryLeague, getClub, getCountry, getLeague, nationById } from "@/game/data";
 import {
   acceptOffer,
@@ -80,7 +87,7 @@ import {
   matchdayCount,
   contractTerms,
 } from "@/game/engine";
-import { loadCareer, loadDailyAttempt, loadSound, markStreakPlayed, readStreak, saveCareer, saveDailyAttempt, saveSound, type DailyAttempt, type StreakState } from "@/game/save";
+import { loadCareer, loadDailyAttempt, loadSound, loadVibration, markStreakPlayed, readStreak, saveCareer, saveDailyAttempt, saveSound, saveVibration, type DailyAttempt, type StreakState } from "@/game/save";
 import { setAnalyticsSuppressed, track, trackDailyOpen } from "@/game/analytics";
 import { debugAdmin } from "@/game/debug-admin";
 import { cname, loadLang, setLang, show, t, type Lang } from "@/game/i18n";
@@ -153,6 +160,7 @@ export function GameApp() {
   const [view, setView] = useState<View>("home");
   const [streak, setStreak] = useState<StreakState | null>(null);
   const [sound, setSound] = useState(true);
+  const [vibrate, setVibrate] = useState(true);
   // Starts as "en" to match the server render (no hydration mismatch); the saved language is applied right after
   // hydration, while the loading screen keeps its text hidden (see LoadingScreen `ready`).
   const [lang, setLangState] = useState<Lang>("en");
@@ -183,12 +191,15 @@ export function GameApp() {
       setAnalyticsSuppressed(admin);
       const loaded = loadCareer();
       const audio = loadSound();
+      const haptic = loadVibration();
       const chosen = loadLang();
       const attempt = loadDailyAttempt();
       setCareer(loaded);
       if (attempt?.date === todayKey()) setDaily(attempt);
       setSound(audio);
       setAudioEnabled(audio);
+      setVibrate(haptic);
+      setVibrationEnabled(haptic);
       setLangState(chosen);
       document.documentElement.lang = chosen;
       document.documentElement.dir = chosen === "he" ? "rtl" : "ltr";
@@ -316,6 +327,13 @@ export function GameApp() {
     unlockAudio();
   }
 
+  function toggleVibrate() {
+    const next = !vibrate;
+    setVibrate(next);
+    setVibrationEnabled(next);
+    saveVibration(next);
+  }
+
   const run = playing === "daily" ? (daily?.career ?? null) : career;
   const menu = () => (playing === "daily" ? leaveDaily() : setView("home"));
   const themeClub = (view === "game" ? run : career)?.clubId ?? null;
@@ -331,8 +349,12 @@ export function GameApp() {
       <Home
         career={career}
         dailyBest={daily?.date === todayKey() ? daily.seasons : null}
+        dailyRunning={Boolean(daily?.date === todayKey() && daily.career)}
+        showDailyCard={showDailyRaceCard(daily?.date === todayKey() ? daily : null, todayKey())}
         sound={sound}
         onSound={toggleSound}
+        vibrate={vibrate}
+        onVibrate={toggleVibrate}
         onLang={chooseLang}
         onCreate={() => setView("create")}
         onContinue={() => {
@@ -1126,6 +1148,8 @@ function Home({
   career,
   sound,
   onSound,
+  vibrate,
+  onVibrate,
   onLang,
   onCreate,
   onContinue,
@@ -1139,6 +1163,8 @@ function Home({
   onNew,
   onChange,
   dailyBest,
+  dailyRunning,
+  showDailyCard,
   streak,
   adAgePrompt,
   onAdAge,
@@ -1148,6 +1174,8 @@ function Home({
   career: Career | null;
   sound: boolean;
   onSound: () => void;
+  vibrate: boolean;
+  onVibrate: () => void;
   onLang: (lang: Lang) => void;
   onCreate: () => void;
   onContinue: () => void;
@@ -1161,6 +1189,8 @@ function Home({
   onNew: () => void;
   onChange: (c: Career) => void;
   dailyBest: number | null;
+  dailyRunning: boolean;
+  showDailyCard: boolean;
   streak: StreakState | null;
   adAgePrompt: boolean;
   onAdAge: (value: AdAge) => void;
@@ -1192,6 +1222,17 @@ function Home({
         {career ? <CoinChip n={career.coins} /> : null}
       </header>
 
+      {showDailyCard ? (
+        <button type="button" className={`daily-race-card w-full text-start${career ? " is-compact" : ""}`} data-daily-race-card onClick={onDaily}>
+          <p className="daily-race-kicker">{tr("dailyCardKicker")}</p>
+          <h2>{tr("dailyTitle")}</h2>
+          <p className="daily-race-sub">
+            {tr("closes", { n: closes })} · {tr("today", { pos: dailyPos, club: cname(dailyClub.name) })}
+          </p>
+          <span className="btn-light relative mt-4 flex h-12 w-full">{dailyRunning ? tr("dailyCardContinue") : tr("dailyCardPlay")}</span>
+        </button>
+      ) : null}
+
       {career ? (
         <>
           <PlayerRow career={career} status={`${seasonLabel(career.year)} · ${tr("matchday", { n: matchdayProgress(career).n, m: matchdayProgress(career).m })}${matchdayCount(career).cupTotal ? ` · ${tr("cupDay", { n: matchdayCount(career).cupPlayed, m: matchdayCount(career).cupTotal })}` : ""}`} />
@@ -1211,6 +1252,7 @@ function Home({
             )}
           </div>
           <DailyChest career={career} onChange={onChange} />
+          <Voices career={career} tr={tr} compact />
         </>
       ) : (
         <section className="match-card">
@@ -1250,6 +1292,7 @@ function Home({
             {chevron}
           </button>
         ) : null}
+        {showDailyCard ? null : (
         <button type="button" className="list-row" onClick={onDaily}>
           <span className="min-w-0 flex-1">
             <span className="list-title">{tr("dailyTitle")}</span>
@@ -1260,6 +1303,7 @@ function Home({
           </span>
           {chevron}
         </button>
+        )}
         <button type="button" className="list-row" onClick={onAchievements}>
           <span className="min-w-0 flex-1">
             <span className="list-title">{tr("achievements")}</span>
@@ -1314,6 +1358,9 @@ function Home({
             <LangSwitch onLang={onLang} />
             <button type="button" className="icon-btn" onClick={onSound} aria-label={sound ? tr("mute") : tr("sound")}>
               {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+            </button>
+            <button type="button" className="icon-btn" onClick={onVibrate} aria-label={vibrate ? tr("vibrateOff") : tr("vibrateOn")}>
+              {vibrate ? <Vibrate className="size-5" /> : <VibrateOff className="size-5" />}
             </button>
           </span>
         </div>
@@ -1728,7 +1775,7 @@ function RunScreen({ career, onChange, onMenu, onStore }: { career: Career; onCh
         </p>
       ) : null}
 
-      {career.story ? <StoryCard career={career} onChange={onChange} /> : null}
+      {career.story ? <StoryCard career={career} onChange={onChange} /> : <Voices career={career} tr={tr} />}
 
       {career.season.outFor > 0 && !career.race ? <HealClip career={career} onChange={onChange} /> : null}
 
@@ -1892,7 +1939,11 @@ function StoryCard({ career, onChange }: { career: Career; onChange: (c: Career)
             key={choice}
             type="button"
             className={`grid content-start gap-1.5 px-4 py-3 text-start hover:bg-surface-2 ${choice === "b" ? "border-s border-line" : ""}`}
-            onClick={() => onChange(answerStory(career, choice))}
+            onClick={() => {
+              const id = career.story?.id;
+              const answered = answerStory(career, choice);
+              onChange(id ? rememberStory(answered, id, choice) : answered);
+            }}
           >
             <span className="font-semibold">{tr(`story.${id}.${choice}`)}</span>
             <span className="flex flex-wrap gap-1">
@@ -1951,16 +2002,22 @@ function BigMatchScreen({ career, onChange, onMenu }: { career: Career; onChange
 
   useEffect(() => {
     playWhistle();
+    startCrowd();
+    return () => stopCrowd();
   }, []);
 
-  // Do not leak a successful outcome through audio before the board reveals it.
+  // Do not leak an outcome through audio or vibration before the board reveals it.
   const soundedMoment = useRef<string | null>(null);
   useEffect(() => {
-    if (!showCard || !focusMoment?.success || soundedMoment.current === momentKey) return;
+    if (!showCard || !focusMoment?.picked || !momentKey || soundedMoment.current === momentKey) return;
     soundedMoment.current = momentKey;
-    const option = focusMoment.options.find((item) => item.id === focusMoment.picked);
-    if (option && option.reward !== "stop") playGoal();
-  }, [showCard, momentKey, focusMoment]);
+    const line = report.events.find((event) => event.minute === focusMoment.minute && event.text.startsWith("@mo."))?.text;
+    const kind = buzzForOutcome(outcomeOf(line));
+    if (kind === "goal") playGoal();
+    else if (kind === "stop") playSave();
+    else if (kind === "miss") playMiss();
+    if (kind) buzz(kind);
+  }, [showCard, momentKey, focusMoment, report.events]);
 
   const isLastMoment = active < 0;
   const canRetryMoment = Boolean(
@@ -2306,7 +2363,7 @@ function ReportScreen({
   return (
     <Shell>
       <ScreenHeader title={report.missed ? tr("unused") : tr("matchReport")} sub={text(report.roundLabel)} onBack={onMenu} />
-      <p className="text-base font-medium">{text(report.headline)}</p>
+      <NewspaperClip report={report} tr={tr} text={text} />
       <div className="panel mt-4 px-4 py-5 text-center">
         <p className="text-sm text-muted">{report.home ? tr("home") : tr("away")} vs {text(report.opponentName)}</p>
         <p className="num mt-1 text-4xl font-bold">
@@ -2484,6 +2541,9 @@ function SeasonWrap({
     setSummaryReady(true);
   }, []);
   const preview = career.growthPreview;
+  useEffect(() => {
+    if (preview && (preview.awards.length || preview.ballonYours)) playTrophy();
+  }, [preview]);
   const club = getClub(career.clubId);
   const league = getLeague(career.season.leagueId);
   const { tr, text } = useTx();
@@ -2540,6 +2600,7 @@ function SeasonWrap({
           {tr("wrapSummer", { tournament: tr(summer.tournamentKey), stage: tr(summer.stageKey), g: summer.goals })}
         </p>
       ) : null}
+      <Voices career={career} tr={tr} />
       <h2 className="section-title mt-6">{tr("nextClub")}</h2>
       {!offers.some((offer) => offer.kind === "stay") ? <p className="mt-2 text-sm font-bold text-bad">{tr("noRenew")}</p> : null}
       {!career.race ? <BigTrialCard career={career} onChange={onChange} /> : null}
@@ -2581,7 +2642,11 @@ function SeasonWrap({
         className="btn-primary mt-5 h-13 w-full text-base"
         data-next-season
         disabled={!summaryReady || !picked}
-        onClick={() => summaryReady && picked && onAdvance(picked)}
+        onClick={() => {
+          if (!summaryReady || !picked) return;
+          playSign();
+          onAdvance(picked);
+        }}
       >
         {tr("nextSeason")}
       </button>
@@ -2635,6 +2700,9 @@ function SeasonReview({
     setSummaryReady(true);
   }, []);
   const preview = career.growthPreview;
+  useEffect(() => {
+    if (preview && (preview.awards.length || preview.ballonYours)) playTrophy();
+  }, [preview]);
   const club = getClub(career.clubId);
   const league = getLeague(career.season.leagueId);
   const rows = sortTable(career.season.table);
@@ -2806,6 +2874,7 @@ function SeasonReview({
         ))}
       </div>
 
+      <Voices career={career} tr={tr} />
       <h2 className="section-title mt-6">{tr("awardsHead")}</h2>
       <div className="list mt-2">
         {preview.awards.map((award) => (
@@ -2920,7 +2989,7 @@ function OffersScreen({
                 </dl>
                 <p className="text-sm leading-6">{text(offer.note)}</p>
                 {/* Signing is done in the signing club's colours; the choices weigh the same. */}
-                <button type="button" className="btn-club h-12 w-full" onClick={() => onAccept(offer.clubId)}>
+                <button type="button" className="btn-club h-12 w-full" onClick={() => { playSign(); onAccept(offer.clubId); }}>
                   {offer.kind === "stay" ? tr("stay") : offer.kind === "side" ? tr("move") : tr("sign")}
                 </button>
               </div>
@@ -3324,7 +3393,7 @@ function LegacyScreen({ onBack }: { onBack: () => void }) {
 }
 
 function Retired({ career, legacyOn, onHome, onNew }: { career: Career; legacyOn: boolean; onHome: () => void; onNew: () => void }) {
-  const { tr, text } = useTx();
+  const { tr, text, lang } = useTx();
   const [gain, setGain] = useState<{ gained: number; total: number; double: boolean } | null>(null);
   useEffect(() => {
     if (!legacyOn) return;
@@ -3333,6 +3402,9 @@ function Retired({ career, legacyOn, onHome, onNew }: { career: Career; legacyOn
     setGain({ gained: paid.gained, total: paid.legacy.points, double: canDouble(career) });
   }, [career, legacyOn]);
   const peak = career.history.reduce((best, row) => Math.max(best, row.ovr), overall(career.player.position, career.player.attrs));
+  useEffect(() => {
+    playTrophy();
+  }, []);
   return (
     <Shell>
       <ScreenHeader title={career.player.name} sub={tr("endRoad")} />
@@ -3347,6 +3419,8 @@ function Retired({ career, legacyOn, onHome, onNew }: { career: Career; legacyOn
               peak,
             })}
       </p>
+      <CareerFinale career={career} lang={lang} tr={tr} text={text} portrait={<PlayerCharacter career={career} />} />
+      <Voices career={career} tr={tr} />
       {gain ? (
         <div className="card mt-4 grid gap-2 px-4 py-4">
           <div className="flex items-center justify-between gap-3">

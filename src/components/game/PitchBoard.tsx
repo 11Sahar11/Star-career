@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Moment } from "@/game/types";
 import { ACTION_MS, TENSION_MS, RESULT_HOLD_MS, pitchFrame } from "./pitch-timing";
+import { playKick } from "@/game/audio";
 
 /*
  * Pitch board: a top-down tactics board that plays a decisive moment, then a result card.
@@ -291,6 +292,7 @@ export function PitchBoard({ moment, picked, outcome, num, play, onDone, label, 
       setElapsed(0);
       return;
     }
+    playKick();
     let raf = 0;
     let hold = 0;
     const finish = () => {

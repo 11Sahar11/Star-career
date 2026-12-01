@@ -1768,3 +1768,192 @@
 .wrap-offer h3 { font-size: 0.92rem; font-weight: 700; line-height: 1.25; }
 .wrap-offer .meta { font-size: 0.7rem; color: var(--color-muted); margin-top: 0.2rem; }
 .wrap-retire { display: block; margin: 0.85rem auto 0; background: none; border: 0; color: var(--color-muted); font-size: 0.85rem; text-decoration: underline; text-underline-offset: 0.15rem; }
+
+/* ---------- career feel: voices, newspaper clip, finale, daily race card ---------- */
+
+.voice-list {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+}
+.voice-list li {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 0.7rem 0.9rem;
+}
+.voice-who {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+.voice-list p {
+  margin: 0.2rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.paper-clip {
+  position: relative;
+  margin-top: 1rem;
+  padding: 1rem 1.1rem 1.15rem;
+  background:
+    repeating-linear-gradient(0deg, rgb(17 20 24 / 0.025) 0 1px, transparent 1px 28px),
+    linear-gradient(180deg, #fbf8f1, #f3efe4);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: 0 1px 0 rgb(17 20 24 / 0.04), 0 8px 20px rgb(17 20 24 / 0.06);
+  transform: rotate(-0.4deg);
+}
+.paper-clip::before,
+.paper-clip::after {
+  content: "";
+  position: absolute;
+  width: 1.15rem;
+  height: 1.15rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: inset 0 0 0 2px #eee8da;
+  border-radius: 999px;
+  top: 0.7rem;
+}
+.paper-clip::before { inset-inline-start: 0.55rem; }
+.paper-clip::after { inset-inline-end: 0.55rem; }
+.paper-kicker {
+  margin: 0 1.4rem 0.35rem;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  text-align: center;
+}
+.paper-hed {
+  margin: 0 0.4rem 0.7rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  text-align: center;
+}
+.paper-lines { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.paper-lines li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.55rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.paper-min { color: var(--color-muted); font-weight: 700; min-width: 2.1rem; }
+
+.finale-card {
+  margin-top: 1rem;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.finale-inner { padding: 1.15rem 1.15rem 1.25rem; }
+.finale-kicker {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-on-ink-muted);
+}
+.finale-hero { display: flex; align-items: end; gap: 0.8rem; margin-top: 0.85rem; }
+.finale-portrait { width: 5.5rem; flex-shrink: 0; }
+.finale-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 0.95;
+}
+.finale-meta { margin: 0.35rem 0 0; color: var(--color-on-ink-muted); font-size: 0.9rem; }
+.finale-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+}
+.finale-stats div {
+  background: rgb(255 255 255 / 0.06);
+  border-radius: 12px;
+  padding: 0.55rem 0.3rem 0.6rem;
+  text-align: center;
+}
+.finale-stats dt { font-size: 0.62rem; color: var(--color-on-ink-muted); line-height: 1.2; }
+.finale-stats dd { margin: 0.15rem 0 0; font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; }
+.finale-clubs, .finale-best { margin: 0.75rem 0 0; font-size: 0.9rem; line-height: 1.4; }
+.finale-label {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-on-ink-muted);
+  margin-bottom: 0.15rem;
+}
+.finale-cups { display: grid; gap: 0.3rem; margin: 0.7rem 0 0; padding: 0; list-style: none; }
+.finale-cups li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; }
+.finale-fallback { margin: 0.6rem 0 0; font-size: 0.75rem; color: var(--color-on-ink-muted); }
+.daily-race-card {
+  position: relative;
+  overflow: hidden;
+  padding: 1.15rem 1.15rem 1.2rem;
+  border-radius: var(--radius-card);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  margin-bottom: 1rem;
+}
+.daily-race-card::before {
+  content: "";
+  position: absolute;
+  top: -2.5rem;
+  inset-inline-end: -3.5rem;
+  width: 14rem;
+  height: 14rem;
+  border: 2.4rem solid rgb(255 255 255 / 0.04);
+  border-radius: 999px;
+  pointer-events: none;
+}
+.daily-race-kicker {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-on-ink-muted);
+}
+.daily-race-card h2 {
+  position: relative;
+  margin: 0.3rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.7rem;
+  line-height: 1.05;
+}
+.daily-race-sub {
+  position: relative;
+  margin: 0.4rem 0 0;
+  color: var(--color-on-ink-muted);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-clip { transform: none; }
+}
+
+.voice-list.is-compact { gap: 0.4rem; margin-top: 0.7rem; }
+.voice-list.is-compact li { padding: 0.5rem 0.75rem; }
+.voice-list.is-compact p { font-size: 0.86rem; }
+.daily-race-card.is-compact { padding: 0.95rem 1.05rem 1rem; margin-bottom: 0.85rem; }
+.daily-race-card.is-compact h2 { font-size: 1.4rem; }
+.daily-race-card.is-compact .btn-light { margin-top: 0.7rem; height: 2.75rem; }
