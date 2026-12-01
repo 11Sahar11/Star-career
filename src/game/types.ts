@@ -317,6 +317,8 @@ export type Career = {
   bigTrial?: BigTrial | null;
   /** After the opening match, pre-season is still waiting. Cleared once that screen opens. */
   campPending?: boolean;
+  /** Story choices the coach, a teammate or the fans still remember (local save only). */
+  bonds?: { memory: StoryMemory[] };
 };
 
 export type BigTrial = { year: number; clubId: string; chance: number; boosted: boolean; result: "open" | "won" | "lost" };
@@ -392,3 +394,6 @@ export type PendingMatch = {
 export type StoryEffect = Partial<Record<"morale" | "form" | "fitness" | "reputation", number>> & { attr?: AttrKey; attrDelta?: number };
 
 export type PendingStory = { id: string };
+
+/** A between-match choice kept so the people around the player can recall it. */
+export type StoryMemory = { id: string; choice: "a" | "b"; clubId: string; year: number };

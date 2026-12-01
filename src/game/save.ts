@@ -7,6 +7,7 @@ import { SAVE_VERSION, type Career } from "./types";
 const CAREER_KEY = "kochav-career-v10";
 const OLD_CAREER_KEYS = ["kochav-career-v9", "kochav-career-v8"];
 const SOUND_KEY = "kochav-sound";
+const VIB_KEY = "kochav-vibrate";
 const DAILY_KEY = "kochav-daily-v2";
 
 export type DailyAttempt = {
@@ -101,6 +102,22 @@ export function loadSound(): boolean {
 export function saveSound(on: boolean) {
   try {
     kvSet(SOUND_KEY, on ? "on" : "off");
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadVibration(): boolean {
+  try {
+    return kvGet(VIB_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function saveVibration(on: boolean) {
+  try {
+    kvSet(VIB_KEY, on ? "on" : "off");
   } catch {
     /* ignore */
   }
